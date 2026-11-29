@@ -32,9 +32,8 @@ class MLP(nn.Module):
         self.hidden_layers = nn.ModuleList(
             [nn.Linear(hidden_size, hidden_size) for _ in range(network_depth)]
         )
-        
+        self.use_batchnorm = use_batchnorm
         if use_batchnorm:
-            self.use_batchnorm = use_batchnorm
             self.input_bn = nn.BatchNorm1d(hidden_size)
             self.hidden_bns = nn.ModuleList(
                 [nn.BatchNorm1d(hidden_size) for _ in range(network_depth)]
@@ -54,18 +53,20 @@ class MLP(nn.Module):
             return self.output_layer(x)
         else:
             x = self.input_activate_func(self.input_layer(x))
-            for layer, bn, act in zip(self.hidden_layers,
+            for layer, act in zip(self.hidden_layers,
                                     self.hidden_activate_func, strict=True):
                 x = act(layer(x))
             return self.output_layer(x)
 
-def load_model(path="best.pt"):
-    ckpt = torch.load(path, weights_only=False)
-    model = MLP(**ckpt["cfg"])
-    model.load_state_dict(ckpt["state_dict"])
-    model.eval()
-    return model, ckpt
+    @staticmethod
+    def load_model(path="best.pt"):
+        ckpt = torch.load(path, weights_only=False)
+        model = MLP(**ckpt["cfg"])
+        model.load_state_dict(ckpt["state_dict"])
+        model.eval()
+        return model, ckpt
 
-def get_model_cnf(path="best.pt"):
-    ckpt = torch.load(path, map_location="cpu")
-    return ckpt["cfg"], ckpt["best_epoch"], ckpt["best_val"]
+    @staticmethod
+    def get_model_cnf(path):
+        ckpt = torch.load(path, map_location='cpu')
+        return ckpt["cnf"], ckpt["best_epoch"], ckpt["best_val"]

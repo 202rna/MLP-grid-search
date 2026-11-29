@@ -11,6 +11,12 @@ from torch.utils.data import DataLoader, TensorDataset
 SPEND_COLS = ["RoomService", "FoodCourt", "ShoppingMall", "Spa", "VRDeck"]
 CLIP_LIMITS = {"Spa": 4200, "RoomService": 4000, "VRDeck": 5100, "FoodCourt": 17000}
 
+def ds(X, y=None):
+    tensors = [torch.tensor(X, dtype=torch.float32)]
+    if y is not None:
+        tensors.append(torch.tensor(y.values, dtype=torch.long))
+    return TensorDataset(*tensors)
+
 
 def feature_engineering(df, with_clipping=False, add_boundary_features=False,
                         log_positive_numeric_features=False):
@@ -78,15 +84,9 @@ def get_data(train_path="./data/Titanic/train.csv", test_path="./data/Titanic/te
     X_train, X_val, y_train, y_val = train_test_split(
         train_fe, y, test_size=0.2, random_state=seed, stratify=y)
 
-    X_train_np = preprocessor.fit_transform(X_train)   # учим только на train
+    X_train_np = preprocessor.fit_transform(X_train)
     X_val_np = preprocessor.transform(X_val)
     X_test_np = preprocessor.transform(test_fe)
-
-    def ds(X, y=None):
-        tensors = [torch.tensor(X, dtype=torch.float32)]
-        if y is not None:
-            tensors.append(torch.tensor(y.values, dtype=torch.long))
-        return TensorDataset(*tensors)
 
     return {
         "train_loader": DataLoader(ds(X_train_np, y_train), batch_size=batch_size, shuffle=True),
@@ -96,3 +96,28 @@ def get_data(train_path="./data/Titanic/train.csv", test_path="./data/Titanic/te
         "test_ids": test_df["PassengerId"],
         "preprocessor": preprocessor,
     }
+
+
+def load_fe(data_path, with_clipping=True, add_boundary_features=True,
+            log_positive_numeric_features=False):
+    """ Load data from data path and applies feature_engineering.
+    """
+    df = pd.read_csv(data_path)
+    fe, new = feature_engineering(
+        df, with_clipping=with_clipping,
+        add_boundary_features=add_boundary_features,
+        log_positive_numeric_features=log_positive_numeric_features)
+    y = fe.pop("Transported").astype(int)
+    return fe, y, new
+
+def make_preprocessor(new):
+    continuous = ["Age"] + SPEND_COLS + new["numeric"]
+    binary = new["binary"]
+    categorical = ["HomePlanet", "CryoSleep", "Destination", "VIP"] + new["categorical"]
+    return ColumnTransformer([
+        ("continuous", Pipeline([("imputer", SimpleImputer(strategy="median")),
+                                 ("scaler", StandardScaler())]), continuous),
+        ("binary", SimpleImputer(strategy="constant", fill_value=0), binary),
+        ("category", Pipeline([("imputer", SimpleImputer(strategy="most_frequent")),
+                               ("onehot", OneHotEncoder(handle_unknown="ignore"))]), categorical),
+    ])

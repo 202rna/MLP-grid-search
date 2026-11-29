@@ -18,7 +18,7 @@ train_loader = d["train_loader"]
 val_loader = d["val_loader"]
 
 # ПАРАМЕТРЫ МОДЕЛИ
-USE_BATCHNORM = True
+USE_BATCHNORM = False
 INPUT_LAYER_SIZE = d["input_size"]
 HIDDEN_LAYER_SIZE = [
     INPUT_LAYER_SIZE // 2,
@@ -35,7 +35,6 @@ CRITERION = nn.CrossEntropyLoss()
 OPTIMIZER_CLASS = torch.optim.AdamW
 OPTIMIZER_KWARGS = dict(lr=LEARNING_RATE, weight_decay=1e-2)
 
-RUN_DIR = Path(__file__).parent / "checkpoints" / f"{OPTIMIZER_CLASS.__name__}_{LEARNING_RATE}"
 
 device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
 print(device)

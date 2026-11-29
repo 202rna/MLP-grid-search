@@ -65,25 +65,36 @@ BatchNorm дал +0.002 и лучший результат из всех зап�
 
 С ростом ширины слоя (9 → 18 → 36) медианный val loss немного снижается, а разброс заметно уменьшается: широкие сети реже дают плохие результаты. Лучшие модели при этом достигают одинакового val (0.366-0.367) при любой ширине.
 
-          val  epoch  depth  hidden_size   in_act                 hid_acts
+# Топ-20 моделей по val loss (AdamW + BatchNorm)
 
-24 0.365634 46 2 18 sigmoid tanh-relu
-241 0.366775 32 1 36 tanh sigmoid
-63 0.366803 41 3 18 sigmoid relu-relu-relu
-316 0.367278 30 3 36 sigmoid tanh-relu-sigmoid
-`228  0.367643     36      3            9     tanh        tanh-sigmoid-relu`
-263 0.367845 15 2 36 tanh relu-tanh
-29 0.368226 26 2 18 tanh relu-tanh
-253 0.368461 18 2 36 sigmoid relu-sigmoid
-64 0.368499 26 3 18 sigmoid relu-relu-sigmoid
-305 0.368961 30 3 36 sigmoid relu-tanh-tanh
-311 0.369051 30 3 36 sigmoid sigmoid-sigmoid-tanh
-325 0.369093 19 3 36 tanh relu-relu-sigmoid
-`124  0.369106     35      1            9     tanh                  sigmoid`
-338 0.369145 27 3 36 tanh sigmoid-sigmoid-tanh
-310 0.369530 49 3 36 sigmoid sigmoid-sigmoid-sigmoid
-71 0.369582 36 3 18 sigmoid relu-tanh-tanh
-145 0.369662 41 2 9 tanh relu-sigmoid
-148 0.369664 46 2 9 tanh sigmoid-sigmoid
-`125  0.369806     27      1            9     tanh                     tanh`
-136 0.369828 46 2 9 sigmoid relu-sigmoid
+Перебор: 351 модель, один seed на конфигурацию, early stopping с `patience=10`.
+
+| № | val | epoch | depth | width | in_act | hid_acts |
+|---|---|---|---|---|---|---|
+| 24 | 0.3656 | 46 | 2 | 18 | sigmoid | tanh-relu |
+| 241 | 0.3668 | 32 | 1 | 36 | tanh | sigmoid |
+| 63 | 0.3668 | 41 | 3 | 18 | sigmoid | relu-relu-relu |
+| 316 | 0.3673 | 30 | 3 | 36 | sigmoid | tanh-relu-sigmoid |
+| 228 | 0.3676 | 36 | 3 | 9 | tanh | tanh-sigmoid-relu |
+| 263 | 0.3678 | 15 | 2 | 36 | tanh | relu-tanh |
+| 29 | 0.3682 | 26 | 2 | 18 | tanh | relu-tanh |
+| 253 | 0.3685 | 18 | 2 | 36 | sigmoid | relu-sigmoid |
+| 64 | 0.3685 | 26 | 3 | 18 | sigmoid | relu-relu-sigmoid |
+| 305 | 0.3690 | 30 | 3 | 36 | sigmoid | relu-tanh-tanh |
+| 311 | 0.3691 | 30 | 3 | 36 | sigmoid | sigmoid-sigmoid-tanh |
+| 325 | 0.3691 | 19 | 3 | 36 | tanh | relu-relu-sigmoid |
+| 124 | 0.3691 | 35 | 1 | 9 | tanh | sigmoid |
+| 338 | 0.3691 | 27 | 3 | 36 | tanh | sigmoid-sigmoid-tanh |
+| 310 | 0.3695 | 49 | 3 | 36 | sigmoid | sigmoid-sigmoid-sigmoid |
+| 71 | 0.3696 | 36 | 3 | 18 | sigmoid | relu-tanh-tanh |
+| 145 | 0.3697 | 41 | 2 | 9 | tanh | relu-sigmoid |
+| 148 | 0.3697 | 46 | 2 | 9 | tanh | sigmoid-sigmoid |
+| 125 | 0.3698 | 27 | 1 | 9 | tanh | tanh |
+| 136 | 0.3698 | 46 | 2 | 9 | sigmoid | relu-sigmoid |
+
+## Наблюдения
+
+- **Ширина.** Хорошие модели есть при всех ширинах (9, 18, 36). Лучшая модель имеет ширину 18, а узкая (9) почти не уступает.
+- **Глубина.** В топе представлены все глубины (1, 2, 3). Однослойная модель №241 (val 0.3668) почти равна лучшей, поэтому глубина не критична. Модели глубины 3 преобладают отчасти потому, что их в переборе в 9 раз больше.
+- **Активации.** `relu` на входном слое в топе не встречается: на входе только `sigmoid` или `tanh`. 
+- **Эпохи.** Лучшие эпохи от 15 до 49.
